@@ -10,3 +10,4 @@ bin/run-tests-in-docker.sh
 bin/run-tests.sh
 idris_repo/
 tests/
+program-tests/

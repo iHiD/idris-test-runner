@@ -28,3 +28,14 @@ docker run \
     --workdir /opt/test-runner \
     --entrypoint /opt/test-runner/bin/run-tests.sh \
     exercism/idris-test-runner
+
+# Run the tests of bin/build-program.sh and bin/run-program.sh the same way.
+# The programs are built in /tmp, so it is a volume, which allows a file in it to be run.
+docker run \
+    --rm \
+    --network none \
+    --mount type=bind,src="${PWD}/program-tests",dst=/opt/test-runner/program-tests,readonly \
+    --mount type=volume,dst=/tmp \
+    --workdir /opt/test-runner \
+    --entrypoint /opt/test-runner/bin/run-program-tests.sh \
+    exercism/idris-test-runner

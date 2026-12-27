@@ -60,6 +60,18 @@ To run it, do the following:
 The script builds the Docker image, then runs the track's `bin/verify-exercises-in-docker` against it.
 It stops at the first exercise that doesn't pass.
 
+## Run a program
+
+`./bin/build-program.sh <program-dir>` builds the `Main.idr` in that folder, with the modules it imports from the folder, and leaves the program in the folder as `build/exec/program`.
+Its error output and exit code are the compiler's.
+
+`./bin/run-program.sh <program-dir>` runs that program once.
+The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named pipes before it starts the script.
+The program inherits them, and its library uses them to send each call to the caller and read the reply.
+The program's output, error output and exit code are its own.
+
+`./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
+
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners
 [golden]: https://ro-che.info/articles/2017-12-04-golden-tests
 [exercism]: https://exercism.io
