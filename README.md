@@ -81,7 +81,8 @@ The program's output, error output and exit code are its own.
   Idris has no error codes, so the type is empty.
 - Parse errors, such as `Bracket is not properly closed.`, have the kind `syntax`, and only the first is sent, because idris2 reports errors after it that the student's code didn't cause.
   The rest have the kind `compile`.
-- If the program crashes, it prints `ERROR: <message>` to stdout. `bin/run-program.sh` passes stdout through `errors/runtime-errors.awk`, which sends that line as `@error_raised` with the kind `runtime` in its place.
+- If the program crashes, it prints `ERROR: <message>` to stdout.
+  `bin/run-program.sh` passes stdout through `errors/runtime-errors.awk`, which sends that line as `@error_raised` with the kind `runtime` in its place.
   A function with no clause for its input (`Unhandled input for Main.direction at Main:7:1--7:21`) gives the line where the function's clauses start, and one `@error_frame_added` for the function.
   Dividing an `Int` by zero gives the message `Division by zero` and no line.
 
