@@ -1,4 +1,4 @@
-||| Sends the lines a program runs and the values they set.
+||| Sends the lines a program runs, the values they set, and each print with its line.
 |||
 ||| bin/build-program.sh wraps the student's declarations in
 ||| `%runElab instrument <shift> `[ ... ]`, so the compiler hands them to
@@ -67,6 +67,27 @@ lineIn line x = unsafePerformIO (lineStarted line >> pure (force x))
 export
 changedIn : Int -> String -> Maybe (Lazy String) -> Lazy a -> a
 changedIn line name value x = unsafePerformIO (changed line name value >> pure (force x))
+
+-- Each print sends its text with the line that printed it, in place of writing to stdout.
+export
+putStrAt : HasIO io => Int -> String -> io ()
+putStrAt line text = liftIO $ event ["@stdout_written", show line, escape text]
+
+export
+putStrLnAt : HasIO io => Int -> String -> io ()
+putStrLnAt line text = putStrAt line (text ++ "\n")
+
+export
+printAt : (HasIO io, Show a) => Int -> a -> io ()
+printAt line x = putStrAt line (show x)
+
+export
+printLnAt : (HasIO io, Show a) => Int -> a -> io ()
+printLnAt line x = putStrLnAt line (show x)
+
+export
+putCharAt : HasIO io => Int -> Char -> io ()
+putCharAt line c = putStrAt line (singleton c)
 
 ||| `show x` if x's type has a Show implementation, and Nothing if it hasn't.
 export %macro
@@ -163,6 +184,16 @@ traced mode current n vars body =
     addLine Action rest = `(lineStarted ~(int n) >> ~rest)
     addLine Value rest = `(lineIn ~(int n) ~rest)
 
+-- The Prelude's prints, and the tracer's versions that take the printing line.
+printer : Name -> Maybe Name
+printer (NS ns n) = if ns == MkNS ["IO", "Prelude"] || ns == MkNS ["Prelude"] then printer n else Nothing
+printer (UN (Basic "putStr")) = Just `{WorldsTrace.putStrAt}
+printer (UN (Basic "putStrLn")) = Just `{WorldsTrace.putStrLnAt}
+printer (UN (Basic "print")) = Just `{WorldsTrace.printAt}
+printer (UN (Basic "printLn")) = Just `{WorldsTrace.printLnAt}
+printer (UN (Basic "putChar")) = Just `{WorldsTrace.putCharAt}
+printer _ = Nothing
+
 -- Functions that run a lambda once for each item, as an action.
 eachItem : List String
 eachItem = ["for_", "traverse_", "for", "traverse", "mapM_", "forM_", "mapM", "forM"]
@@ -246,7 +277,9 @@ mutual
   expr c m current (IAlternative fc t es) = IAlternative (moveFC c.shift fc) t (map (expr c m current) es)
   expr c m current (IDelay fc e) = IDelay (moveFC c.shift fc) (expr c m current e)
   expr c m current (IForce fc e) = IForce (moveFC c.shift fc) (expr c m current e)
-  expr c m current (IVar fc n) = IVar (moveFC c.shift fc) n
+  expr c m current (IVar fc n) = case printer n of
+    Just p => IApp (moveFC c.shift fc) (IVar (moveFC c.shift fc) p) (int (lineAt c.shift fc))
+    Nothing => IVar (moveFC c.shift fc) n
   expr c m current e = app c current e
 
   -- A lambda's body runs as `m`.

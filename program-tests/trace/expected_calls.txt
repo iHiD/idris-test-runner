@@ -1,4 +1,4 @@
-@launched	programs.stdout	programs.executed_lines
+@launched	programs.stdout	programs.executed_lines	programs.stdout_per_line
 program_started	0
 @line_started	19
 move	19
@@ -56,3 +56,4 @@ move	13
 @line_started	33
 @line_started	36
 @variable_changed	36	x	2
+@stdout_written	33	7\n

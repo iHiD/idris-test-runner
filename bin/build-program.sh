@@ -10,7 +10,7 @@
 # The compiler's output, error output and exit code.
 # The built program is left in the folder as "build/exec/program".
 # If a traced copy builds as well, "build/exec/program" is the traced build, which
-# sends @line_started and @variable_changed events (see trace/WorldsTrace.idr).
+# sends @line_started, @variable_changed and @stdout_written events (see trace/WorldsTrace.idr).
 
 # Example:
 # ./bin/build-program.sh path/to/program/folder/
@@ -21,7 +21,7 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\tprograms.stdout\tprograms.executed_lines\n' > "${INTEROP_CALLS}"
+    printf '@launched\tprograms.stdout\tprograms.executed_lines\tprograms.stdout_per_line\n' > "${INTEROP_CALLS}"
 fi
 
 runner_dir=$(cd "$(dirname "$0")/.." && pwd)
