@@ -27,8 +27,9 @@ if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
     features='programs.stdout'
     # bin/build-program.sh leaves the plain program when the traced copy doesn't build.
+    # The traced copy also sends prints with their lines.
     if [ -e "$1/build/exec/traced" ]; then
-        features="${features}\tprograms.executed_lines"
+        features="${features}\tprograms.executed_lines\tprograms.stdout_per_line"
     fi
     printf "@launched\t${features}\n" >&9
 fi

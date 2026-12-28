@@ -90,6 +90,14 @@ The compiler can't quote interfaces, implementations or pragmas, so `trace/wrap.
 
 The tracer sends its events through `Interop.event`, so they share the world calls' pipe and lock.
 
+### Stdout per line
+
+The traced copy also lists `programs.stdout_per_line`.
+`instrument` swaps the Prelude's `putStr`, `putStrLn`, `print`, `printLn` and `putChar` for versions that take the line where the student's code names them.
+Each print sends `@stdout_written` with that line and its text, in place of writing to stdout.
+A print in a helper function has the helper's line.
+Writes that go another way, such as `fPutStrLn stdout`, or code outside the quotations, still go to stdout with no line.
+
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners
