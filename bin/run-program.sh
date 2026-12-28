@@ -12,6 +12,7 @@
 
 # Output:
 # The program's output, error output and exit code.
+# If the program crashes, its message also goes to the calls pipe as @error_raised.
 
 # Example:
 # INTEROP_CALLS=/tmp/calls INTEROP_REPLIES=/tmp/replies ./bin/run-program.sh path/to/program/folder/
@@ -25,8 +26,10 @@ fi
 # the pipe until it closes also reads the program's calls.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\tprograms.stdout\n' >&9
+    printf '@launched\tprograms.stdout\tprograms.structured_errors\n' >&9
 fi
+
+runner_dir=$(cd "$(dirname "$0")/.." && pwd)
 
 cd "${1%/}" || exit 1
 
@@ -35,4 +38,15 @@ if [ ! -x build/exec/program ]; then
     exit 1
 fi
 
-exec build/exec/program
+if [ -z "${INTEROP_CALLS:-}" ]; then
+    exec build/exec/program
+fi
+
+# A crash prints its message to stdout, and errors/runtime-errors.awk sends it
+# as an event too. The pipe would hide the program's exit code, so it goes
+# through a file.
+status_file=$(mktemp)
+{ build/exec/program; echo $? > "${status_file}"; } | awk -v events=/dev/fd/9 -f "${runner_dir}/errors/runtime-errors.awk"
+status=$(cat "${status_file}")
+rm "${status_file}"
+exit "${status}"
