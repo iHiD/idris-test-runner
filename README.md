@@ -72,6 +72,24 @@ The program's output, error output and exit code are its own.
 
 `bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's feature: `@launched`, then `programs.stdout`, separated by tabs.
 
+### Executed lines
+
+`bin/build-program.sh` also lists `programs.executed_lines`, and builds the program a second time with a line tracer.
+The traced copy wraps the student's declarations in `%runElab instrument <shift> `[ ... ]`, so the compiler hands them to `instrument` in `trace/WorldsTrace.idr` as data, with every line and column where it was.
+`instrument` adds the tracer's calls and declares the result.
+The compiler can't quote interfaces, implementations or pragmas, so `trace/wrap.awk` leaves those outside the quotations and their code is not traced.
+
+- The program sends `@line_started` before each statement of a `do` block, and when a function clause, case alternative, `if` branch, `let` or lambda body on its own line runs.
+- It sends `@variable_changed` for names bound by `<-` and `let`, and by the patterns of function clauses, case alternatives and lambdas.
+  The value is its `show`, cut at 200 characters, and a value with no `Show` implementation is left out.
+- Code in a function whose type ends in `IO a` (or `io a` with `HasIO io`) sends its events as actions, when the code runs.
+  Code in other functions sends them when Idris works out the value.
+  Lambdas given to `for_`, `traverse_`, `for`, `traverse`, `mapM_`, `forM_`, `mapM` and `forM` in an IO function run as actions.
+- If the traced copy doesn't build, for example because of a `do` block in another monad inside an IO function, the plain program stays, and `bin/run-program.sh` leaves `programs.executed_lines` out of `@launched`.
+- After 10,000 lines the program sends `@lines_stopped` and carries on untraced.
+
+The tracer sends its events through `Interop.event`, so they share the world calls' pipe and lock.
+
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners

@@ -56,6 +56,16 @@ exec name line args = do
   mutexRelease pipes.lock
   pure value
 
+||| Sends an event, which gets no reply.
+||| The first event connects, so program_started comes before every event.
+export
+event : List String -> IO ()
+event fields = do
+  mutexAcquire pipes.lock
+  ignore (fPutStrLn pipes.calls (joinBy "\t" fields))
+  ignore (fflush pipes.calls)
+  mutexRelease pipes.lock
+
 public export
 lineOf : FC -> Int
 lineOf (MkFC _ (line, _) _) = line + 1
