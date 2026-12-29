@@ -98,6 +98,13 @@ run_program 'ok'
 check "untraced: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout,program_started 0,move 10,"
 check "untraced: output" "$(cat "${work_dir}/output")" "Just 2"
 
+echo "warning: the plain build's warning comes back, and the traced program runs"
+build_program program-tests/warning
+check "warning: build exit code" "${build_exit_code}" 0
+check "warning: build output" "$(cat "${work_dir}/build_output")" "Warning: compiling hole Main.later"
+run_program 'ok\ttrue'
+check "warning: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines,program_started 0,@line_started 7,move 7,@line_started 8,can_move 8,@variable_changed 8 ahead True,@line_started 9,"
+
 echo "does-not-compile: the compiler's error and exit code come back"
 build_program program-tests/does-not-compile
 check "does-not-compile: build exit code" "${build_exit_code}" 1
