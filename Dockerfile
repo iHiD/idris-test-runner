@@ -30,4 +30,5 @@ COPY --from=builder /root/.cache/pack       /root/.cache/pack
 
 WORKDIR /opt/test-runner
 COPY . .
+RUN trace/build.sh
 ENTRYPOINT ["/opt/test-runner/bin/run.sh"]

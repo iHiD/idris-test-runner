@@ -9,6 +9,8 @@
 # Output:
 # The compiler's output, error output and exit code.
 # The built program is left in the folder as "build/exec/program".
+# If the traced copy builds, "build/exec/program" is the traced build, which
+# sends @line_started and @variable_changed events (see trace/WorldsTrace.idr).
 
 # Example:
 # ./bin/build-program.sh path/to/program/folder/
@@ -19,8 +21,10 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\tprograms.stdout\n' > "${INTEROP_CALLS}"
+    printf '@launched\tprograms.stdout\tprograms.executed_lines\n' > "${INTEROP_CALLS}"
 fi
+
+runner_dir=$(cd "$(dirname "$0")/.." && pwd)
 
 cd "${1%/}" || exit 1
 
@@ -32,6 +36,42 @@ export PATH="${pack_install_dir}/idris2/bin:${PATH}"
 export IDRIS2_LIBS="${idris2_prefix}/lib"
 export IDRIS2_DATA="${idris2_prefix}/support"
 export IDRIS2_PACKAGE_PATH="${idris2_prefix}$(printf ':%s' "${pack_install_dir}"/*/*/idris2-*)"
+
+# The traced copy has the student's declarations quoted and handed to the
+# line tracer, which adds its calls (see trace/wrap.awk). It is built first,
+# because most programs build, and then the plain program needs no build of
+# its own. The image already holds builds of Interop and WorldsTrace, made by
+# trace/build.sh, and Idris reuses them while the folder's Interop.idr is the
+# same as trace/Interop.idr.
+traced=build/traced
+rm -rf "${traced}"
+mkdir -p "${traced}/build"
+for file in *.idr; do
+    [ "${file}" = Main.idr ] || cp "${file}" "${traced}/"
+done
+cp "${runner_dir}/trace/WorldsTrace.idr" "${traced}/"
+awk -f "${runner_dir}/trace/wrap.awk" Main.idr Main.idr > "${traced}/Main.idr"
+cp -R "${runner_dir}/trace/build/ttc" "${traced}/build/" 2> /dev/null
+
+traced_built=false
+if (cd "${traced}" && idris2 --package contrib --output program Main.idr > output 2>&1) \
+    && [ -x "${traced}/build/exec/program" ]; then
+    traced_built=true
+    # A traced build that prints nothing has no error or warning to report.
+    if ! sed '/^[0-9]*\/[0-9]*: Building /d' "${traced}/output" | grep -q .; then
+        rm -rf build/exec
+        mv "${traced}/build/exec" build/exec
+        touch build/exec/traced
+        exit 0
+    fi
+fi
+
+# The traced copy's messages describe the inserted calls, so the student sees
+# the plain build's messages, about their own lines. The plain build reuses the
+# other modules' builds from the traced copy.
+mkdir -p build
+cp -R "${traced}/build/ttc" build/ 2> /dev/null
+rm -f build/ttc/*/Main.*
 
 # idris2 prints a line for each module it builds, and exits with 0 when the
 # program has an error that leaves main undefined.
@@ -49,6 +89,16 @@ fi
 
 if [ ${build_exit_code} -ne 0 ]; then
     rm -rf build/exec
+    exit ${build_exit_code}
 fi
 
-exit ${build_exit_code}
+# If the traced copy built with warnings, it runs. If it didn't build, for
+# example because of a do block in another monad inside an IO function, the
+# plain program runs, and bin/run-program.sh doesn't announce executed lines.
+if ${traced_built} && ! grep -q '^Error: ' "${traced}/output"; then
+    rm -rf build/exec
+    mv "${traced}/build/exec" build/exec
+    touch build/exec/traced
+fi
+
+exit 0
