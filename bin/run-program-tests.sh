@@ -37,7 +37,7 @@ run_program() {
     (
         exec 3< "${work_dir}/calls" 4> "${work_dir}/replies"
         while IFS= read -r call <&3; do
-            echo "${call}" >> "${work_dir}/received"
+            printf '%s\n' "${call}" >> "${work_dir}/received"
             case "${call}" in @*) continue ;; esac
             case "${call}" in
                 program_started*) printf 'ok\n' >&4 ;;
@@ -69,16 +69,16 @@ echo "maze: comparing the calls to expected_calls.txt"
 run_program 'ok\ttrue'
 diff "${work_dir}/received" program-tests/maze/expected_calls.txt || exit_code=1
 check "maze: exit code" "${program_exit_code}" 0
-check "maze: output" "$(cat "${work_dir}/output")" "Finished"
+check "maze: output" "$(cat "${work_dir}/output")" ""
 
 echo "maze: a failed call stops the program"
 run_program 'error\tYou walked into a wall'
-check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines,program_started 0,@line_started 7,move 7,"
+check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines programs.stdout_per_line,program_started 0,@line_started 7,move 7,"
 check "maze, failed call: exit code" "${program_exit_code}" 1
 
 echo "maze: a done reply ends the program"
 run_program 'done'
-check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines,program_started 0,@line_started 7,move 7,"
+check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched programs.stdout programs.executed_lines programs.stdout_per_line,program_started 0,@line_started 7,move 7,"
 check "maze, done: exit code" "${program_exit_code}" 0
 
 echo "trace: the program builds"
@@ -89,7 +89,7 @@ check "trace: build output" "$(cat "${work_dir}/build_output")" ""
 echo "trace: comparing the lines and variables to expected_calls.txt"
 run_program 'ok\ttrue'
 diff "${work_dir}/received" program-tests/trace/expected_calls.txt || exit_code=1
-check "trace: output" "$(cat "${work_dir}/output")" "7"
+check "trace: output" "$(cat "${work_dir}/output")" ""
 
 echo "untraced: a program the tracer can't build runs without executed lines"
 build_program program-tests/untraced
