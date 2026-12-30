@@ -104,6 +104,21 @@ Each print sends `@stdout_written` with that line and its text, in place of writ
 A print in a helper function has the helper's line.
 Writes that go another way, such as `fPutStrLn stdout`, or code outside the quotations, still go to stdout with no line.
 
+### Structured errors
+
+`bin/build-program.sh` and `bin/run-program.sh` also list `programs.structured_errors`.
+
+- If the code doesn't compile, the build sends one `@error_raised` for each error in `Main.idr`, read from the compiler's text by `errors/compile-errors.awk`.
+  It has the line, the message, and `file`, `start_column`, `end_line`, `end_column` and `raw`, with the columns as the compiler gives them.
+  Idris has no error codes, so the type is empty.
+- Parse errors, such as `Bracket is not properly closed.`, have the kind `syntax`, and only the first is sent, because idris2 reports errors after it that the student's code didn't cause.
+  The rest have the kind `compile`.
+- If the program crashes, it prints `ERROR: <message>` to stdout.
+  `bin/run-program.sh` passes stdout through `errors/runtime-errors.awk`, which sends that line as `@error_raised` with the kind `runtime` in its place.
+  A function with no clause for its input (`Unhandled input for Main.direction at Main:7:1--7:21`) gives the line where the function's clauses start, and one `@error_frame_added` for the function.
+  Dividing an `Int` by zero gives the message `Division by zero` and no line.
+  In a traced program the error has no line, so the record puts it on the line that was running, and the frame keeps the function's line.
+
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners

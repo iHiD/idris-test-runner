@@ -1,4 +1,4 @@
-@launched	programs.stdout	programs.executed_lines	programs.stdout_per_line
+@launched	programs.stdout	programs.structured_errors	programs.executed_lines	programs.stdout_per_line
 program_started	0
 @line_started	7
 move	7
